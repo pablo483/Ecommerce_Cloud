@@ -26,7 +26,7 @@ public class ProductController {
     private ProductService productService;
 
     //create product
-//   @PreAuthorize("hasRole('VENDOR')")
+    @PreAuthorize("hasRole('VENDOR')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Product> createProduct(@RequestPart("data")ProductRequest request, @RequestPart("images")List<MultipartFile> images, Authentication auth){
 
