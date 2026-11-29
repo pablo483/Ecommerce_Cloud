@@ -1,0 +1,1360 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Ecommerce Cloud API",
+    "description" : "Multi-vendor E-Commerce RESTful backend API built with **Java 17**, **Spring Boot 3.4**, **MongoDB**, **Redis**, **Cloudinary**, and **JWT RBAC** (`ADMIN`, `VENDOR`, `CUSTOMER`).\n\n### How to Test This API (Step-by-Step)\n1. **Register & Login** — Start in **1. Authentication & Onboarding**: call `POST /public/signup` (or `POST /public/vendor`), then `POST /public/login` to receive a JWT token.\n2. **Authorize** — Click the green **Authorize** button on the right, paste your JWT token, and click **Authorize**. *(In Demo Mock Mode, all endpoints work immediately even without a token!)*\n3. **Follow Sections 2 → 5 in Order** — Create a category (`2`), upload a product as a vendor (`3`), approve it as an admin (`4`), and browse/search/view popular products as a customer (`5`).\n",
+    "contact" : {
+      "name" : "Sudarshan GC",
+      "url" : "https://github.com/pablo483",
+      "email" : "sudarshangc580@gmail.com"
+    },
+    "license" : {
+      "name" : "MIT License",
+      "url" : "https://opensource.org/licenses/MIT"
+    },
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8080",
+    "description" : "Local Development Server"
+  } ],
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "tags" : [ {
+    "name" : "1. Authentication & Onboarding",
+    "description" : "Start here: register as a Customer or Vendor, log in to obtain a JWT token, update your profile, or manage users as an Admin."
+  }, {
+    "name" : "2. Categories (Admin Setup)",
+    "description" : "Admin creates and manages product categories before vendors list items."
+  }, {
+    "name" : "3. Vendor Product Management",
+    "description" : "Vendors create products with Cloudinary images (created in PENDING status), view their own listings, update, or delete them."
+  }, {
+    "name" : "4. Admin Moderation",
+    "description" : "Admins review PENDING vendor products and approve or reject them before they appear in the storefront."
+  }, {
+    "name" : "5. Customer Storefront & Discovery",
+    "description" : "Browse APPROVED products with filters, search by keyword, inspect product details (increments viewCount), and fetch Redis-cached top popular products."
+  } ],
+  "paths" : {
+    "/public" : {
+      "get" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "List all users",
+        "description" : "Returns all registered users (password hashes are omitted). Restricted to ADMIN role.",
+        "operationId" : "getAllUser",
+        "responses" : {
+          "200" : {
+            "description" : "Users retrieved successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Update current user profile",
+        "description" : "Updates the authenticated user's username, email, and/or password. Omitted fields remain unchanged.",
+        "operationId" : "updateUserByUserName",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "User profile updated successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — Authentication required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Authenticated user not found",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendor/product" : {
+      "get" : {
+        "tags" : [ "5. Customer Storefront & Discovery" ],
+        "summary" : "List approved products with filters",
+        "description" : "Returns a paginated list of APPROVED products sorted by newest first, with optional category, price range, and in-stock filters.",
+        "operationId" : "listProducts",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page index",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Number of items per page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 10
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "description" : "Filter by category ID",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "minPrice",
+          "in" : "query",
+          "description" : "Minimum price filter (inclusive)",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "name" : "maxPrice",
+          "in" : "query",
+          "description" : "Maximum price filter (inclusive)",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "name" : "inStock",
+          "in" : "query",
+          "description" : "If true, returns only products with stock > 0",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Paginated approved products retrieved",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageProduct"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — Authentication required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageProduct"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "3. Vendor Product Management" ],
+        "summary" : "Create a new product",
+        "description" : "Uploads product images to Cloudinary and creates a new product in PENDING status awaiting admin approval. Restricted to VENDOR role.",
+        "operationId" : "createProduct",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "data" : {
+                    "$ref" : "#/components/schemas/ProductRequest"
+                  },
+                  "images" : {
+                    "type" : "array",
+                    "description" : "One or more product image files",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                },
+                "required" : [ "data", "images" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Product created in PENDING status",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — VENDOR role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Image upload to Cloudinary failed",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendor/product/{productId}" : {
+      "post" : {
+        "tags" : [ "3. Vendor Product Management" ],
+        "summary" : "Update a vendor's own product",
+        "description" : "Updates name, description, price, and/or stock of an existing product owned by the authenticated vendor. Restricted to VENDOR role.",
+        "operationId" : "updateProduct",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "description" : "ID of the product to update",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProductUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Product updated successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — VENDOR role required and must own the product",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Product not found",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "3. Vendor Product Management" ],
+        "summary" : "Delete a vendor's own product",
+        "description" : "Permanently deletes a product owned by the authenticated vendor. Restricted to VENDOR role.",
+        "operationId" : "deleteProduct",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "description" : "ID of the product to delete",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Product deleted successfully"
+          },
+          "403" : {
+            "description" : "Forbidden — VENDOR role required and must own the product"
+          },
+          "404" : {
+            "description" : "Product not found"
+          }
+        }
+      }
+    },
+    "/public/vendor" : {
+      "post" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Register a new vendor",
+        "description" : "Creates a new account with the VENDOR role. Publicly accessible.",
+        "operationId" : "signupVendor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Vendor registered successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Username or email already exists",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/public/signup" : {
+      "post" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Register a new customer",
+        "description" : "Creates a new account with the CUSTOMER role. Publicly accessible.",
+        "operationId" : "signupCustomer",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Customer registered successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Username or email already exists",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/public/login" : {
+      "post" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Authenticate and obtain JWT token",
+        "description" : "Validates username/password and returns a signed JWT Bearer token valid for 1 hour.",
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AuthRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Authentication successful, JWT returned",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Invalid username or password",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ ]
+      }
+    },
+    "/public/admin" : {
+      "post" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Register a new admin",
+        "description" : "Creates a new account with the ADMIN role. Restricted to existing ADMIN users.",
+        "operationId" : "signupAdmin",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Admin registered successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Username or email already exists",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/category" : {
+      "get" : {
+        "tags" : [ "2. Categories (Admin Setup)" ],
+        "summary" : "List all categories",
+        "description" : "Returns all product categories. Restricted to ADMIN role.",
+        "operationId" : "getAllCategory",
+        "responses" : {
+          "200" : {
+            "description" : "Categories retrieved successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "2. Categories (Admin Setup)" ],
+        "summary" : "Create a product category",
+        "description" : "Creates a new unique product category. Restricted to ADMIN role.",
+        "operationId" : "createCategory",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Category created successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Category with this name already exists",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Category"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/{productId}/reject" : {
+      "post" : {
+        "tags" : [ "4. Admin Moderation" ],
+        "summary" : "Reject a pending product",
+        "description" : "Transitions a product's status to REJECTED. Restricted to ADMIN role.",
+        "operationId" : "rejectProduct",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "description" : "ID of the product to reject",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Product rejected successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Product not found",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/{productId}/approve" : {
+      "post" : {
+        "tags" : [ "4. Admin Moderation" ],
+        "summary" : "Approve a pending product",
+        "description" : "Transitions a product's status to APPROVED so it becomes visible in the catalog. Restricted to ADMIN role.",
+        "operationId" : "approveProduct",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "description" : "ID of the product to approve",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Product approved successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Product not found",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendor/product/search" : {
+      "get" : {
+        "tags" : [ "5. Customer Storefront & Discovery" ],
+        "summary" : "Search products by keyword",
+        "description" : "Performs a MongoDB full-text search across product names and descriptions with pagination.",
+        "operationId" : "searchProduct",
+        "parameters" : [ {
+          "name" : "keyWord",
+          "in" : "query",
+          "description" : "Search keyword",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page index",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Number of items per page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 10
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Matching products retrieved",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageProduct"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — Authentication required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageProduct"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendor/product/product" : {
+      "get" : {
+        "tags" : [ "3. Vendor Product Management" ],
+        "summary" : "List authenticated vendor's products",
+        "description" : "Returns a paginated list of all products (regardless of moderation status) belonging to the authenticated vendor. Restricted to VENDOR role.",
+        "operationId" : "getProductsByVendorId",
+        "parameters" : [ {
+          "name" : "page",
+          "in" : "query",
+          "description" : "Zero-based page index",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "description" : "Number of items per page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 10
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Vendor products retrieved",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageProduct"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — VENDOR role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageProduct"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vendor/product/details/{productId}" : {
+      "get" : {
+        "tags" : [ "5. Customer Storefront & Discovery" ],
+        "summary" : "Get product details",
+        "description" : "Fetches a single product by ID and increments its viewCount for popularity tracking. Requires authentication.",
+        "operationId" : "getProduct",
+        "parameters" : [ {
+          "name" : "productId",
+          "in" : "path",
+          "description" : "ID of the product",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Product details retrieved",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — Authentication required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Product not found",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/redis/popular" : {
+      "get" : {
+        "tags" : [ "5. Customer Storefront & Discovery" ],
+        "summary" : "Get top 100 popular products",
+        "description" : "Returns the top 100 APPROVED products ordered by viewCount descending. Served from Redis cache (1-hour TTL) with MongoDB fallback.",
+        "operationId" : "getPopularProduct",
+        "responses" : {
+          "200" : {
+            "description" : "Popular products retrieved",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — Authentication required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/{username}" : {
+      "get" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Get user by username",
+        "description" : "Retrieves a single user's details by username. Restricted to ADMIN role.",
+        "operationId" : "getUserByUserName",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username to look up",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "User retrieved successfully",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "1. Authentication & Onboarding" ],
+        "summary" : "Delete user by username",
+        "description" : "Deletes a registered user account by username. Restricted to ADMIN role.",
+        "operationId" : "deleteUserByUserName",
+        "parameters" : [ {
+          "name" : "username",
+          "in" : "path",
+          "description" : "Username of the account to delete",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "User deleted successfully"
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required"
+          }
+        }
+      }
+    },
+    "/admin/all" : {
+      "get" : {
+        "tags" : [ "4. Admin Moderation" ],
+        "summary" : "List all pending products",
+        "description" : "Returns all vendor products currently in PENDING status awaiting moderation. Restricted to ADMIN role.",
+        "operationId" : "getAllPendingProduct",
+        "responses" : {
+          "200" : {
+            "description" : "Pending products retrieved",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Product"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/category/{category}" : {
+      "delete" : {
+        "tags" : [ "2. Categories (Admin Setup)" ],
+        "summary" : "Delete a category by ID",
+        "description" : "Deletes a product category by its ID. Restricted to ADMIN role.",
+        "operationId" : "deleteCategory",
+        "parameters" : [ {
+          "name" : "category",
+          "in" : "path",
+          "description" : "ID of the category to delete",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Category deleted successfully"
+          },
+          "403" : {
+            "description" : "Forbidden — ADMIN role required"
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "SignUpRequest" : {
+        "type" : "object",
+        "description" : "Request payload for user registration or profile update",
+        "properties" : {
+          "userName" : {
+            "type" : "string",
+            "description" : "Unique username",
+            "example" : "john_doe"
+          },
+          "email" : {
+            "type" : "string",
+            "description" : "Unique email address",
+            "example" : "john@example.com"
+          },
+          "password" : {
+            "type" : "string",
+            "description" : "Account password",
+            "example" : "StrongPass123!"
+          }
+        }
+      },
+      "ObjectId" : {
+        "type" : "object",
+        "properties" : {
+          "timestamp" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "User" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/ObjectId"
+          },
+          "userName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string",
+            "writeOnly" : true
+          },
+          "role" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CUSTOMER", "VENDOR", "ADMIN" ]
+            }
+          }
+        }
+      },
+      "ProductRequest" : {
+        "type" : "object",
+        "description" : "Product metadata JSON",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Product display name",
+            "example" : "Wireless Ergonomic Mouse"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Detailed product description",
+            "example" : "2.4GHz wireless mouse with silent clicks"
+          },
+          "price" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Unit price",
+            "example" : 29.99
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Available inventory count",
+            "example" : 50
+          },
+          "categoryId" : {
+            "type" : "string",
+            "description" : "Associated category ID",
+            "example" : "6749a1f2e4b0c91234567890"
+          }
+        }
+      },
+      "Product" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "price" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "categoryId" : {
+            "type" : "string"
+          },
+          "vendorId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ]
+          },
+          "viewCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imageUrls" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ProductUpdateRequest" : {
+        "type" : "object",
+        "description" : "Partial update payload for an existing vendor product (null fields are ignored)",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Updated product name",
+            "example" : "Wireless Ergonomic Mouse Pro"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Updated description",
+            "example" : "Updated description with USB-C charging"
+          },
+          "price" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Updated unit price",
+            "example" : 34.99
+          },
+          "stock" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Updated stock quantity",
+            "example" : 40
+          }
+        }
+      },
+      "AuthRequest" : {
+        "type" : "object",
+        "description" : "Login credentials payload",
+        "properties" : {
+          "userName" : {
+            "type" : "string",
+            "description" : "Registered username",
+            "example" : "john_doe"
+          },
+          "password" : {
+            "type" : "string",
+            "description" : "Account password",
+            "example" : "StrongPass123!"
+          }
+        }
+      },
+      "AuthResponse" : {
+        "type" : "object",
+        "description" : "JWT authentication response",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "description" : "Signed JWT Bearer access token",
+            "example" : "eyJhbGciOiJIUzI1NiIsInR5cCI6Imp3dCJ9..."
+          }
+        }
+      },
+      "CategoryRequest" : {
+        "type" : "object",
+        "description" : "Request payload for creating a product category",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Unique category name",
+            "example" : "Electronics"
+          },
+          "description" : {
+            "type" : "string",
+            "description" : "Short description of the category",
+            "example" : "Consumer electronics and accessories"
+          }
+        }
+      },
+      "Category" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "$ref" : "#/components/schemas/ObjectId"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PageProduct" : {
+        "type" : "object",
+        "properties" : {
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableObject"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Product"
+            }
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "empty" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PageableObject" : {
+        "type" : "object",
+        "properties" : {
+          "paged" : {
+            "type" : "boolean"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
+          },
+          "unpaged" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SortObject" : {
+        "type" : "object",
+        "properties" : {
+          "sorted" : {
+            "type" : "boolean"
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "unsorted" : {
+            "type" : "boolean"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "type" : "http",
+        "description" : "Paste the JWT token returned by POST /public/login (without the 'Bearer ' prefix).",
+        "name" : "bearerAuth",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    }
+  }
+}

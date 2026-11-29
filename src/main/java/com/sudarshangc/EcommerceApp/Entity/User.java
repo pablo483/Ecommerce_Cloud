@@ -1,5 +1,6 @@
 package com.sudarshangc.EcommerceApp.Entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sudarshangc.EcommerceApp.Enum.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,6 +28,7 @@ public class User {
 
     private String email;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     private List<Role> role;

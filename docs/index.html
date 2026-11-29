@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ecommerce Cloud API — Interactive Swagger Documentation</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
+  <style>
+    body {
+      margin: 0;
+      background: #fafafa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .demo-banner {
+      background: linear-gradient(90deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 3px solid #22c55e;
+      font-size: 14px;
+    }
+    .demo-banner .badge {
+      display: inline-block;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-right: 8px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+    .demo-banner .badge.live {
+      background: #38bdf8;
+      color: #082f49;
+    }
+    .demo-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .demo-controls button {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .demo-controls button:hover {
+      background: #475569;
+    }
+    .demo-controls a {
+      color: #93c5fd;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .demo-controls a:hover {
+      text-decoration: underline;
+    }
+    .quickstart-bar {
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #1e293b;
+    }
+    .quickstart-bar strong {
+      color: #0f172a;
+    }
+    .qs-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qs-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0f172a;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    <div>
+      <span id="mode-badge" class="badge">DEMO MOCK MODE</span>
+      <span id="mode-text">Backend offline? No problem — click <strong>Try it out → Execute</strong> on any endpoint to preview realistic dummy API responses.</span>
+    </div>
+    <div class="demo-controls">
+      <button id="toggle-mode-btn" type="button">Switch to Live Server</button>
+      <a href="./openapi.json" target="_blank" rel="noopener">OpenAPI JSON</a>
+    </div>
+  </div>
+  <div class="quickstart-bar">
+    <strong>Quick Start:</strong>
+    <span class="qs-step"><span class="qs-num">1</span> Start at <strong>1. Authentication &amp; Onboarding</strong> (Register → Login)</span>
+    <span class="qs-step"><span class="qs-num">2</span> Expand any endpoint → click <strong>Try it out</strong> → click <strong>Execute</strong></span>
+    <span class="qs-step"><span class="qs-num">3</span> Follow sections <strong>2 → 5</strong> in order (Categories → Vendor Products → Admin Approval → Storefront)</span>
+  </div>
+
+  <div id="swagger-ui"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
+  <script>
+    let demoMode = true;
+
+    const SAMPLE_PRODUCTS = [
+      {
+        id: "6749b100e4b0c91234567001",
+        name: "Wireless Ergonomic Mouse",
+        description: "2.4GHz wireless optical mouse with silent clicks and USB-C charging",
+        price: 29.99,
+        categoryId: "6749a1f2e4b0c91234567890",
+        vendorId: "vendor_tech",
+        status: "APPROVED",
+        viewCount: 342,
+        imageUrls: ["https://res.cloudinary.com/demo/image/upload/v1/products/wireless-mouse.jpg"],
+        stock: 45,
+        createdAt: "2026-11-20T10:15:30",
+        updatedAt: "2026-11-28T14:22:10"
+      },
+      {
+        id: "6749b100e4b0c91234567002",
+        name: "Mechanical RGB Keyboard",
+        description: "Hot-swappable tactile mechanical keyboard with aluminum frame",
+        price: 89.99,
+        categoryId: "6749a1f2e4b0c91234567890",
+        vendorId: "vendor_tech",
+        status: "APPROVED",
+        viewCount: 518,
+        imageUrls: ["https://res.cloudinary.com/demo/image/upload/v1/products/mech-keyboard.jpg"],
+        stock: 18,
+        createdAt: "2026-11-18T08:00:00",
+        updatedAt: "2026-11-27T09:10:00"
+      },
+      {
+        id: "6749b100e4b0c91234567003",
+        name: "Noise-Cancelling Headphones",
+        description: "Over-ear Bluetooth 5.3 headphones with 40-hour battery life",
+        price: 149.99,
+        categoryId: "6749a1f2e4b0c91234567891",
+        vendorId: "vendor_audio",
+        status: "APPROVED",
+        viewCount: 890,
+        imageUrls: ["https://res.cloudinary.com/demo/image/upload/v1/products/headphones.jpg"],
+        stock: 7,
+        createdAt: "2026-11-15T12:30:00",
+        updatedAt: "2026-11-29T11:00:00"
+      }
+    ];
+
+    const SAMPLE_PENDING_PRODUCT = {
+      id: "6749b100e4b0c91234567099",
+      name: "Smart Fitness Watch Pro",
+      description: "AMOLED display, GPS, heart-rate monitor, 5ATM waterproof",
+      price: 199.0,
+      categoryId: "6749a1f2e4b0c91234567890",
+      vendorId: "vendor_tech",
+      status: "PENDING",
+      viewCount: 0,
+      imageUrls: ["https://res.cloudinary.com/demo/image/upload/v1/products/smart-watch.jpg"],
+      stock: 25,
+      createdAt: "2026-11-29T09:00:00",
+      updatedAt: "2026-11-29T09:00:00"
+    };
+
+    const SAMPLE_USERS = [
+      { id: "6749a001e4b0c91234567001", userName: "admin_main", email: "admin@ecommercecloud.dev", role: ["ADMIN"] },
+      { id: "6749a001e4b0c91234567002", userName: "vendor_tech", email: "tech@vendor.dev", role: ["VENDOR"] },
+      { id: "6749a001e4b0c91234567003", userName: "john_doe", email: "john@example.com", role: ["CUSTOMER"] }
+    ];
+
+    const SAMPLE_CATEGORIES = [
+      { id: "6749a1f2e4b0c91234567890", name: "Electronics", description: "Consumer electronics and accessories", createdAt: "2026-11-01T10:00:00" },
+      { id: "6749a1f2e4b0c91234567891", name: "Audio", description: "Headphones, speakers, and microphones", createdAt: "2026-11-02T11:30:00" }
+    ];
+
+    function jsonResponse(body, status = 200) {
+      return new Response(JSON.stringify(body, null, 2), {
+        status,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Demo-Mock": "true"
+        }
+      });
+    }
+
+    function textResponse(body, status = 200) {
+      return new Response(body, {
+        status,
+        headers: {
+          "Content-Type": "text/plain",
+          "X-Demo-Mock": "true"
+        }
+      });
+    }
+
+    function buildPage(items, page = 0, size = 10) {
+      return {
+        content: items,
+        pageable: { pageNumber: Number(page), pageSize: Number(size) },
+        totalElements: items.length,
+        totalPages: items.length > 0 ? 1 : 0,
+        number: Number(page),
+        size: Number(size),
+        first: true,
+        last: true,
+        empty: items.length === 0
+      };
+    }
+
+    function parseJsonBody(body) {
+      if (!body || typeof body !== "string") return {};
+      try { return JSON.parse(body); } catch { return {}; }
+    }
+
+    function buildMockResponse(urlStr, init = {}) {
+      const url = new URL(urlStr, window.location.origin);
+      const path = url.pathname;
+      const method = (init.method || "GET").toUpperCase();
+      const body = parseJsonBody(init.body);
+      const now = new Date().toISOString().slice(0, 19);
+
+      // Auth & Users (/public)
+      if (method === "POST" && path === "/public/signup") {
+        return textResponse("User registered successfully", 201);
+      }
+      if (method === "POST" && path === "/public/vendor") {
+        return textResponse("User is Successfully registered as Vendor", 201);
+      }
+      if (method === "POST" && path === "/public/admin") {
+        return textResponse("User is Successfully registered as Admin", 201);
+      }
+      if (method === "POST" && path === "/public/login") {
+        return jsonResponse({
+          token: "eyJhbGciOiJIUzI1NiIsInR5cCI6Imp3dCJ9.eyJzdWIiOiJqb2huX2RvZSIsImRlbW8iOnRydWUsImlhdCI6MTc5NTk1MDAwMCwiZXhwIjoxNzk1OTUzNjAwfQ.demo-mock-signature"
+        }, 200);
+      }
+      if (method === "GET" && path === "/public") {
+        return jsonResponse(SAMPLE_USERS, 200);
+      }
+      if (method === "PUT" && path === "/public") {
+        return jsonResponse({
+          id: "6749a001e4b0c91234567003",
+          userName: body.userName || "john_doe",
+          email: body.email || "updated@example.com",
+          role: ["CUSTOMER"]
+        }, 200);
+      }
+      if (method === "GET" && path.startsWith("/public/")) {
+        const username = decodeURIComponent(path.replace("/public/", ""));
+        const found = SAMPLE_USERS.find(u => u.userName === username) || {
+          id: "6749a001e4b0c91234567099",
+          userName: username,
+          email: `${username}@example.com`,
+          role: ["CUSTOMER"]
+        };
+        return jsonResponse(found, 200);
+      }
+      if (method === "DELETE" && path.startsWith("/public/")) {
+        return jsonResponse({ message: "User deleted (demo mock)" }, 200);
+      }
+
+      // Categories (/category)
+      if (method === "GET" && path === "/category") {
+        return jsonResponse(SAMPLE_CATEGORIES, 200);
+      }
+      if (method === "POST" && path === "/category") {
+        return jsonResponse({
+          id: "6749a1f2e4b0c91234567899",
+          name: body.name || "Home & Living",
+          description: body.description || "Furniture and home decor",
+          createdAt: now
+        }, 200);
+      }
+      if (method === "DELETE" && path.startsWith("/category/")) {
+        return new Response(null, { status: 200, headers: { "X-Demo-Mock": "true" } });
+      }
+
+      // Products (/vendor/product)
+      if (method === "POST" && path === "/vendor/product") {
+        return jsonResponse({ ...SAMPLE_PENDING_PRODUCT, createdAt: now, updatedAt: now }, 201);
+      }
+      if (method === "GET" && path === "/vendor/product") {
+        let items = [...SAMPLE_PRODUCTS];
+        const category = url.searchParams.get("category");
+        const minPrice = url.searchParams.get("minPrice");
+        const maxPrice = url.searchParams.get("maxPrice");
+        const inStock = url.searchParams.get("inStock");
+        if (category) items = items.filter(p => p.categoryId === category);
+        if (minPrice) items = items.filter(p => p.price >= Number(minPrice));
+        if (maxPrice) items = items.filter(p => p.price <= Number(maxPrice));
+        if (inStock === "true") items = items.filter(p => p.stock > 0);
+        return jsonResponse(buildPage(items, url.searchParams.get("page") || 0, url.searchParams.get("size") || 10), 200);
+      }
+      if (method === "GET" && path === "/vendor/product/search") {
+        const kw = (url.searchParams.get("keyWord") || "").toLowerCase();
+        const items = SAMPLE_PRODUCTS.filter(p =>
+          p.name.toLowerCase().includes(kw) || p.description.toLowerCase().includes(kw)
+        );
+        return jsonResponse(buildPage(items.length ? items : SAMPLE_PRODUCTS, url.searchParams.get("page") || 0, url.searchParams.get("size") || 10), 200);
+      }
+      if (method === "GET" && path === "/vendor/product/product") {
+        return jsonResponse(buildPage(SAMPLE_PRODUCTS.slice(0, 2), url.searchParams.get("page") || 0, url.searchParams.get("size") || 10), 200);
+      }
+      if (method === "GET" && path.startsWith("/vendor/product/details/")) {
+        const productId = decodeURIComponent(path.replace("/vendor/product/details/", ""));
+        const found = SAMPLE_PRODUCTS.find(p => p.id === productId) || { ...SAMPLE_PRODUCTS[0], id: productId };
+        return jsonResponse({ ...found, viewCount: found.viewCount + 1 }, 200);
+      }
+      if (method === "POST" && path.startsWith("/vendor/product/")) {
+        const productId = decodeURIComponent(path.replace("/vendor/product/", ""));
+        return jsonResponse({
+          ...SAMPLE_PRODUCTS[0],
+          id: productId,
+          name: body.name || SAMPLE_PRODUCTS[0].name,
+          description: body.description || SAMPLE_PRODUCTS[0].description,
+          price: body.price ?? SAMPLE_PRODUCTS[0].price,
+          stock: body.stock ?? SAMPLE_PRODUCTS[0].stock,
+          updatedAt: now
+        }, 200);
+      }
+      if (method === "DELETE" && path.startsWith("/vendor/product/")) {
+        return new Response(null, { status: 204, headers: { "X-Demo-Mock": "true" } });
+      }
+
+      // Admin Moderation (/admin)
+      if (method === "GET" && path === "/admin/all") {
+        return jsonResponse([SAMPLE_PENDING_PRODUCT], 200);
+      }
+      if (method === "POST" && path.endsWith("/approve")) {
+        const productId = path.replace("/admin/", "").replace("/approve", "");
+        return jsonResponse({ ...SAMPLE_PENDING_PRODUCT, id: productId, status: "APPROVED", updatedAt: now }, 200);
+      }
+      if (method === "POST" && path.endsWith("/reject")) {
+        const productId = path.replace("/admin/", "").replace("/reject", "");
+        return jsonResponse({ ...SAMPLE_PENDING_PRODUCT, id: productId, status: "REJECTED", updatedAt: now }, 200);
+      }
+
+      // Redis Popular Products (/redis)
+      if (method === "GET" && path === "/redis/popular") {
+        const sorted = [...SAMPLE_PRODUCTS].sort((a, b) => b.viewCount - a.viewCount);
+        return jsonResponse(sorted, 200);
+      }
+
+      return jsonResponse({ message: "Demo mock response", path, method }, 200);
+    }
+
+    const badgeEl = document.getElementById("mode-badge");
+    const textEl = document.getElementById("mode-text");
+    const toggleBtn = document.getElementById("toggle-mode-btn");
+
+    toggleBtn.addEventListener("click", () => {
+      demoMode = !demoMode;
+      if (demoMode) {
+        badgeEl.textContent = "DEMO MOCK MODE";
+        badgeEl.classList.remove("live");
+        textEl.innerHTML = "Backend offline? No problem — click <strong>Try it out → Execute</strong> on any endpoint to preview realistic dummy API responses.";
+        toggleBtn.textContent = "Switch to Live Server";
+      } else {
+        badgeEl.textContent = "LIVE SERVER MODE";
+        badgeEl.classList.add("live");
+        textEl.innerHTML = "Requests will be sent to the selected server URL (e.g. <code>http://localhost:8080</code>).";
+        toggleBtn.textContent = "Switch to Demo Mock Mode";
+      }
+    });
+
+    const OPERATION_ORDER = [
+      // 1. Authentication & Onboarding
+      "POST /public/signup",
+      "POST /public/vendor",
+      "POST /public/login",
+      "PUT /public",
+      "POST /public/admin",
+      "GET /public",
+      "GET /public/{username}",
+      "DELETE /public/{username}",
+      // 2. Categories (Admin Setup)
+      "POST /category",
+      "GET /category",
+      "DELETE /category/{category}",
+      // 3. Vendor Product Management
+      "POST /vendor/product",
+      "GET /vendor/product/product",
+      "POST /vendor/product/{productId}",
+      "DELETE /vendor/product/{productId}",
+      // 4. Admin Moderation
+      "GET /admin/all",
+      "POST /admin/{productId}/approve",
+      "POST /admin/{productId}/reject",
+      // 5. Customer Storefront & Discovery
+      "GET /vendor/product",
+      "GET /vendor/product/search",
+      "GET /vendor/product/details/{productId}",
+      "GET /redis/popular"
+    ];
+
+    window.onload = function () {
+      window.ui = SwaggerUIBundle({
+        url: "./openapi.json",
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        docExpansion: "list",
+        defaultModelsExpandDepth: 1,
+        operationsSorter: (a, b) => {
+          const keyA = `${a.get("method").toUpperCase()} ${a.get("path")}`;
+          const keyB = `${b.get("method").toUpperCase()} ${b.get("path")}`;
+          const idxA = OPERATION_ORDER.indexOf(keyA);
+          const idxB = OPERATION_ORDER.indexOf(keyB);
+          return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+        },
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIStandalonePreset
+        ],
+        layout: "StandaloneLayout",
+        userFetch: async (url, init) => {
+          const urlStr = typeof url === "string" ? url : url.url;
+          // Always fetch the OpenAPI JSON spec file normally
+          if (urlStr.endsWith("openapi.json")) {
+            return window.fetch(url, init);
+          }
+          if (demoMode) {
+            return buildMockResponse(urlStr, init);
+          }
+          return window.fetch(url, init);
+        }
+      });
+    };
+  </script>
+</body>
+</html>

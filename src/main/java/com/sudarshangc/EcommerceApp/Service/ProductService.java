@@ -4,14 +4,12 @@ import com.sudarshangc.EcommerceApp.DTO.ProductRequest;
 import com.sudarshangc.EcommerceApp.DTO.ProductUpdateRequest;
 import com.sudarshangc.EcommerceApp.Entity.Product;
 import com.sudarshangc.EcommerceApp.Enum.ProductStatus;
+import com.sudarshangc.EcommerceApp.Exception.ForbiddenOperationException;
+import com.sudarshangc.EcommerceApp.Exception.ResourceNotFoundException;
 import com.sudarshangc.EcommerceApp.Repository.ProductRepository;
-import org.apache.tomcat.util.net.openssl.ciphers.Authentication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.*;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -52,9 +50,10 @@ public class ProductService {//all pass testing
 
     //update prodoct id (only vendor can update their own product)
     public Product updateProduct(String productId, ProductUpdateRequest request,String vendorId){
-        Product product = productRepository.findById(productId).orElseThrow(() -> new RuntimeException("product not found"));
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
         if (!product.getVendorId().equals(vendorId)){
-            throw new RuntimeException("You can only update your own products");
+            throw new ForbiddenOperationException("You can only update your own products");
         }
        if (request.getName()!=null){product.setName(request.getName());}
         if (request.getDescription()!=null) {product.setDescription(request.getDescription());}
@@ -68,17 +67,20 @@ public class ProductService {//all pass testing
 
     //delete product(vendor can their own product)
     public void deleteProduct(String productId,String vendorId){
-        Product product = productRepository.findById(productId).orElseThrow(() -> new RuntimeException("product not found"));
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
         if (!product.getVendorId().equals(vendorId)){
-            throw new RuntimeException("you can only delete your own product");
+            throw new ForbiddenOperationException("You can only delete your own product");
         }
         productRepository.delete(product);
     }
 
   //get product By ProductId
     public Product getProductById(String productId){
-        Product product = productRepository.findById(productId).orElseThrow(() -> new RuntimeException("product not found"));
-        product.setViewCount(product.getViewCount()+ 1);
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        int currentViews = product.getViewCount() != null ? product.getViewCount() : 0;
+        product.setViewCount(currentViews + 1);
         productRepository.save(product);
         return product;
     }
@@ -115,7 +117,9 @@ public class ProductService {//all pass testing
                 })
                 .collect(Collectors.toList());
 
-        return new PageImpl<>(filteredList,pageable,productPage.getTotalElements());
+        boolean hasInMemoryFilters = minPrice != null || maxPrice != null || Boolean.TRUE.equals(inStock);
+        long totalElements = hasInMemoryFilters ? filteredList.size() : productPage.getTotalElements();
+        return new PageImpl<>(filteredList, pageable, totalElements);
 
     }
 
